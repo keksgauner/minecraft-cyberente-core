@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * What the database says about a player who wants to join.
  *
- * @param enabled whether the whitelist is on; if not, everybody may join
+ * @param enabled whether the whitelist is on for this server; if not, everybody may join
  * @param imported whether this server has added its whitelist of Minecraft
  * @param listed whether the player is on the list
  * @param name his name there, null if he never was on it

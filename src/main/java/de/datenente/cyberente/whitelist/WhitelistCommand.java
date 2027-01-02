@@ -193,7 +193,7 @@ final class WhitelistCommand extends Command implements TreeCommand {
     }
 
     private void tellOn(CommandSender sender, Snapshot now) {
-        this.messages.send(sender, "whitelist.on", now.players().size());
+        this.messages.send(sender, "whitelist.on-here", now.players().size());
         String guests = Bukkit.getOnlinePlayers().stream()
                 .filter(player -> !now.lists(player.getUniqueId()) && !this.operators.test(player.getUniqueId()))
                 .map(Player::getName)
@@ -203,7 +203,7 @@ final class WhitelistCommand extends Command implements TreeCommand {
 
     private void switchOff(CommandSender sender) {
         answer(sender, this.whitelist.setEnabled(false, Editor.of(sender)), done -> {
-            this.messages.send(sender, "whitelist.off");
+            this.messages.send(sender, "whitelist.off-here");
         });
     }
 

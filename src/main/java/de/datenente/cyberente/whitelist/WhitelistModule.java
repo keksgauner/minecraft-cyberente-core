@@ -75,7 +75,12 @@ public final class WhitelistModule {
         }
         this.scheduler = scheduler;
         PluginDatabase database = databases.openShared(
-                sharedDatabase, plugin, SQLWhitelist.class, SQLWhitelistEntry.class, SQLWhitelistImport.class);
+                sharedDatabase,
+                plugin,
+                SQLWhitelist.class,
+                SQLWhitelistSwitch.class,
+                SQLWhitelistEntry.class,
+                SQLWhitelistImport.class);
         this.whitelist = new Whitelist(
                 logger,
                 database,

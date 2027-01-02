@@ -31,7 +31,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
 /**
- * A whitelist: the one all servers share or that of one server. The three tables are also there for other programs such as a
+ * A whitelist: the one all servers share or that of one server. The tables are also there for other programs such as a
  * website, see {@code docs/whitelist.md}. These classes only describe them, {@link WhitelistTables} reads and writes them.
  */
 @Entity
@@ -48,6 +48,7 @@ public class SQLWhitelist {
     @Column(length = LIST_LENGTH)
     String name;
 
+    /** Only counts for servers without a {@link SQLWhitelistSwitch}. Written until Core 7.3.0. */
     @Column(nullable = false)
     boolean enabled;
 

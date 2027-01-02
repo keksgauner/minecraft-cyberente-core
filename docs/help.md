@@ -134,7 +134,7 @@ Jeder Spielmodus hat eine eigene Tasche, die Bank ist für alle dieselbe. Münze
 
 - `/whitelist`: wer darf auf den Server. Ein Klick auf einen Namen entfernt ihn.
 - `/whitelist add <spieler>` und `/whitelist remove <spieler>`: auch für Spieler, die noch nie hier waren
-- `/whitelist on` und `/whitelist off`: an und aus
+- `/whitelist on` und `/whitelist off`: auf diesem Server an und aus
 
 **Gut zu wissen**
 

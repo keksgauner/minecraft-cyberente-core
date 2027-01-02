@@ -45,10 +45,11 @@ final class WhitelistTables {
     /** The list of all servers. No server can have this name. */
     static final String SHARED = "*";
 
-    private static final String ACCESS = "SELECT IF(l.enabled, 1, 0),"
+    private static final String ACCESS = "SELECT IF(COALESCE(s.enabled, l.enabled), 1, 0),"
             + " (SELECT COUNT(*) FROM whitelist_imports i WHERE i.listName = :list AND i.server = :server),"
             + " IF(e.active, 1, 0), e.name"
             + " FROM (SELECT 1 AS one) o"
+            + " LEFT JOIN whitelist_switches s ON s.server = :server"
             + " LEFT JOIN whitelist_lists l ON l.name = :list"
             + " LEFT JOIN whitelist_entries e ON e.listName = :list AND e.playerUuid = :player";
 
@@ -65,8 +66,13 @@ final class WhitelistTables {
             + " removedByUuid = :byUuid, removedByName = :byName"
             + " WHERE listName = :list AND playerUuid = :player AND active = TRUE";
 
-    private static final String SWITCH = "INSERT INTO whitelist_lists (name, enabled, changed, changedByUuid,"
-            + " changedByName) VALUES (:list, :enabled, UTC_TIMESTAMP(3), :byUuid, :byName)"
+    /** The server itself first, then what was set for the whole list before each server had its own switch. */
+    private static final String STATE = "SELECT IF(enabled, 1, 0) FROM ("
+            + "SELECT enabled, 0 AS place FROM whitelist_switches WHERE server = :server"
+            + " UNION ALL SELECT enabled, 1 FROM whitelist_lists WHERE name = :list) found ORDER BY place LIMIT 1";
+
+    private static final String SWITCH = "INSERT INTO whitelist_switches (server, enabled, changed, changedByUuid,"
+            + " changedByName) VALUES (:server, :enabled, UTC_TIMESTAMP(3), :byUuid, :byName)"
             + " ON DUPLICATE KEY UPDATE enabled = VALUES(enabled), changed = VALUES(changed),"
             + " changedByUuid = VALUES(changedByUuid), changedByName = VALUES(changedByName)";
 
@@ -107,10 +113,11 @@ final class WhitelistTables {
                 == 0;
     }
 
-    /** On or off; empty if nobody has ever switched the list. */
+    /** On or off on this server; empty if nobody has ever switched it. */
     private Optional<Boolean> state(Session session) {
         return session
-                .createNativeQuery("SELECT IF(enabled, 1, 0) FROM whitelist_lists WHERE name = :list", Object.class)
+                .createNativeQuery(STATE, Object.class)
+                .setParameter("server", this.server)
                 .setParameter("list", this.list)
                 .getResultList()
                 .stream()
@@ -201,9 +208,10 @@ final class WhitelistTables {
                 .executeUpdate();
     }
 
+    /** For this server only. */
     void setEnabled(Session session, boolean enabled, Editor by) {
         session.createNativeMutationQuery(SWITCH)
-                .setParameter("list", this.list)
+                .setParameter("server", this.server)
                 .setParameter("enabled", enabled)
                 .setParameter("byUuid", by.idText(), StandardBasicTypes.STRING)
                 .setParameter("byName", by.name())
