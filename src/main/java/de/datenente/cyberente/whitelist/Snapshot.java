@@ -31,7 +31,7 @@ import java.util.UUID;
 /**
  * The whitelist at one moment.
  *
- * @param switched whether somebody has ever switched it on or off; until then the server decides itself
+ * @param switched whether somebody has ever switched it on or off here; until then the server decides itself
  * @param players who is on it, by name
  * @param removed who was on it once
  */

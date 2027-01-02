@@ -25,6 +25,7 @@ package de.datenente.cyberente.updater;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.datenente.cyberente.updater.signature.ReleaseSignatures;
@@ -74,6 +75,48 @@ class GitHubSourceTest {
         assertEquals("4.0.0", candidates.major().versionText());
         // The checksum file of the major version is not needed
         assertFalse(http.requests.contains(URI.create(BASE + "/download/v4.0.0/SHA256SUMS.txt")));
+    }
+
+    private static UpdateCandidates check(String server, String installed, String... releases) throws IOException {
+        FakeHttp http = new FakeHttp();
+        GitHubSource source = new GitHubSource(
+                http,
+                UpdateTargets.PLUGIN_REPOSITORY,
+                List.of(UpdateTargets.PLUGIN_ASSET),
+                null,
+                PreReleases.NONE,
+                new ReleaseSignatures(List.of()),
+                server);
+        http.put(source.releasesUri(), "[" + String.join(", ", releases) + "]");
+        return source.check(new Installed(installed, Version.parse(installed).orElseThrow(), 3, true));
+    }
+
+    private static String release(String tag, String minecraft) {
+        return release(tag, false, false).replace("\"body\": \"", "\"body\": \"**Minecraft:** " + minecraft + "\\n\\n");
+    }
+
+    @Test
+    void theNewestForTheMinecraftOfTheServer() throws IOException {
+        String[] releases = {release("v5.0.0", "26.4"), release("v4.1.0", "26.3-26.4"), release("v4.0.0", false, false)
+        };
+        UpdateCandidates old = check("26.3", "3.1.0", releases);
+        assertEquals("4.1.0", old.compatible().versionText());
+        assertEquals("4.1.0", old.newest().versionText());
+        assertEquals(new UpdateCandidates.Beyond("5.0.0", "26.4"), old.beyond());
+
+        UpdateCandidates updated = check("26.3", "4.1.0", releases);
+        assertNull(updated.compatible());
+        assertEquals("5.0.0", updated.beyond().versionText());
+
+        UpdateCandidates fresh = check("26.4.1", "4.1.0", releases);
+        assertEquals("5.0.0", fresh.compatible().versionText());
+        assertNull(fresh.beyond());
+
+        // Nobody is told about a version he already runs, or that is only for an older Minecraft
+        assertNull(check("26.3", "5.0.0", releases).beyond());
+        UpdateCandidates tooNew = check("26.5", "3.1.0", releases);
+        assertEquals("4.0.0", tooNew.compatible().versionText());
+        assertNull(tooNew.beyond());
     }
 
     @Test
@@ -144,7 +187,8 @@ class GitHubSourceTest {
                 List.of(UpdateTargets.PLUGIN_ASSET),
                 null,
                 PreReleases.of(PreReleases.Kind.BETA),
-                new ReleaseSignatures(List.of()));
+                new ReleaseSignatures(List.of()),
+                null);
         preHttp.put(pre.releasesUri(), releases);
         preHttp.put(URI.create(BASE + "/download/v3.3.0-beta.1/SHA256SUMS.txt"), SHA256 + "  CyberEnte-paper.jar\n");
         Candidate newest = pre.check(installed).compatible();

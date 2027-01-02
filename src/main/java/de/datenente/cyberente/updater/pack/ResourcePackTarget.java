@@ -123,7 +123,8 @@ public final class ResourcePackTarget implements UpdateTarget {
             FileInstaller installer,
             ActivePackStore store,
             Path dataFolder,
-            int coreMajor) {
+            int coreMajor,
+            String gameVersion) {
         this.logger = logger;
         this.settings = settings;
         GitHubSource releases = new GitHubSource(
@@ -132,7 +133,8 @@ public final class ResourcePackTarget implements UpdateTarget {
                 List.of(JAVA_ZIP, BEDROCK_PACK, MAPPINGS, BLOCK_MAPPINGS, FORMS_PACK),
                 null,
                 settings.preReleases(),
-                signatures);
+                signatures,
+                gameVersion);
         this.source = new UpdateSource() {
             @Override
             public UpdateCandidates check(Installed installed) throws IOException {

@@ -1,14 +1,14 @@
 # Whitelist für alle Server
 
 Eine eigene Whitelist in der gemeinsamen Datenbank. Sie gilt für alle Server, die diese Datenbank nutzen, und füllt die
-Whitelist jedes Servers. `/whitelist` ist dann unser Befehl; ist die Funktion aus, ist es der von Minecraft.
+Whitelist jedes Servers. An und aus schaltet sie jeder Server für sich. `/whitelist` ist dann unser Befehl; ist die Funktion aus, ist es der von Minecraft.
 
 ## Einschalten
 
 1. Jedem Server in `plugins/CyberEnte-Core/config.json` einen eigenen Namen geben (`network.server.name`), auch ohne Netzwerk.
 2. `/core features enable whitelist` (Permission `cyberente.features`) auf jedem Server, dann neu starten. Jeder Server bringt dabei die
    Spieler seiner Whitelist einmal mit. Ob sie an ist, bleibt noch, wie es war.
-3. `/whitelist on` auf einem Server. Die anderen folgen von selbst.
+3. `/whitelist on` auf jedem Server, auf dem sie gelten soll.
 
 ```json
 "whitelist": { "enabled": false }
@@ -30,7 +30,7 @@ Alle brauchen `cyberente.whitelist` (OP) und gehen auch in der Konsole.
 | `/whitelist`, `/whitelist list` | Wer darauf steht, seit wann und von wem. Ein Klick auf einen Namen entfernt ihn |
 | `/whitelist add <spieler>` | Fügt jemanden hinzu, auch wenn er noch nie da war |
 | `/whitelist remove <spieler>` | Entfernt ihn |
-| `/whitelist on`, `off` | Schaltet die Liste an und aus, eine gemeinsame für alle Server |
+| `/whitelist on`, `off` | Schaltet sie auf diesem Server an und aus. Die anderen bleiben, wie sie sind |
 | `/whitelist reload` | Liest die Datenbank sofort neu, sonst alle 5 Sekunden |
 
 - **Java:** Der Name wird bei Mojang nachgeschlagen.
@@ -45,7 +45,8 @@ Alle brauchen `cyberente.whitelist` (OP) und gehen auch in der Konsole.
 - Stoppt Core, während der Server weiterläuft, zum Beispiel nach einem Fehler beim Start, schaltet es die Whitelist des Servers an;
   darauf stehen die Spieler vom letzten Stand. Läuft Core wieder, gilt der Zustand aus der Datenbank.
 - Ist `config.json` kaputt, gelten die Standardwerte, und die Whitelist ist aus.
-- Wer entfernt wird, muss innerhalb von etwa fünf Sekunden gehen, auf allen Servern. Wer beim Einschalten spielt und nie darauf stand, darf
+- **Je Server an und aus** (seit Core 7.4.0): Vorher galt ein Schalter für alle. Der gilt weiter, bis jemand auf einem Server `/whitelist on` oder `off` eingibt, auch für neue Server.
+- Wer entfernt wird, muss innerhalb von etwa fünf Sekunden gehen, auf allen Servern, auf denen sie an ist. Wer beim Einschalten spielt und nie darauf stand, darf
   bleiben, bis er geht.
 - **Die Datenbank führt:** Core gleicht die Whitelist des Servers (`whitelist.json`, an und aus) damit ab. Was `/minecraft:whitelist` oder
   ein anderes Plugin dort ändert, ist nach etwa fünf Sekunden wieder weg.
@@ -58,7 +59,15 @@ Für andere Programme, zum Beispiel eine Webseite. Änderungen wirken beim näch
 Sekunden. Zeiten sind UTC aus der Uhr der Datenbank, UUIDs klein geschrieben mit Bindestrichen, bei Bedrock die von Floodgate.
 Nichts löschen: Entfernte Zeilen bleiben mit `active = FALSE`, sonst könnte eine Übernahme den Spieler zurückholen.
 
-**`whitelist_lists`**: eine Zeile je Liste, sobald sie einmal geschaltet wurde.
+**`whitelist_switches`**: eine Zeile je Server, sobald dort einmal geschaltet wurde. Gibt es keine, gilt `whitelist_lists.enabled`.
+
+| Spalte | Inhalt |
+|---|---|
+| `server` | Name des Servers (`network.server.name`) |
+| `enabled` | an oder aus |
+| `changed`, `changedByUuid`, `changedByName` | wann und von wem geschaltet; ohne UUID die Konsole |
+
+**`whitelist_lists`**: der frühere gemeinsame Schalter, eine Zeile je Liste. Core liest ihn nur noch.
 
 | Spalte | Inhalt |
 |---|---|
@@ -79,6 +88,24 @@ Nichts löschen: Entfernte Zeilen bleiben mit `active = FALSE`, sonst könnte ei
 
 **`whitelist_imports`**: welcher Server (`server`) seine Whitelist von Minecraft wann (`imported`) zu welcher Liste (`listName`) gebracht hat. Nur
 Core schreibt hier.
+
+Auf einem Server an- und ausschalten:
+
+```sql
+INSERT INTO whitelist_switches (server, enabled, changed, changedByUuid, changedByName)
+VALUES (:server, :enabled, UTC_TIMESTAMP(3), :byUuid, :byName)
+ON DUPLICATE KEY UPDATE enabled = VALUES(enabled), changed = VALUES(changed),
+  changedByUuid = VALUES(changedByUuid), changedByName = VALUES(changedByName);
+```
+
+Ist sie an?
+
+```sql
+SELECT COALESCE((SELECT enabled FROM whitelist_switches WHERE server = :server),
+  (SELECT enabled FROM whitelist_lists WHERE name = '*'));
+```
+
+`NULL` heißt: noch nie geschaltet, dann entscheidet die Whitelist von Minecraft dieses Servers.
 
 Hinzufügen und entfernen:
 

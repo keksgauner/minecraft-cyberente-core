@@ -64,6 +64,8 @@ public record UpdateStatus(
         MAJOR_ONLY("updater.state.major"),
         /** A newer version, but of a lower major version than the compatible one: only a resource pack behind Core. */
         INCOMPATIBLE("updater.state.incompatible"),
+        /** Newer versions need a newer Minecraft than the server has. */
+        NEEDS_MINECRAFT("updater.state.needs-minecraft"),
         NOT_COMPARABLE("updater.state.not-comparable");
 
         final String key;
@@ -78,6 +80,7 @@ public record UpdateStatus(
                     && this != CHECK_FAILED
                     && this != MANUAL
                     && this != INCOMPATIBLE
+                    && this != NEEDS_MINECRAFT
                     && this != UP_TO_DATE;
         }
     }
@@ -126,6 +129,7 @@ public record UpdateStatus(
             return State.NOT_COMPARABLE;
         }
         if (isNewestIncompatible()) return State.INCOMPATIBLE;
+        if (this.candidates.beyond() != null) return State.NEEDS_MINECRAFT;
         // Nothing found before the failed check does not mean that there is nothing now
         return this.checkFailed ? State.CHECK_FAILED : State.UP_TO_DATE;
     }
@@ -173,7 +177,7 @@ public record UpdateStatus(
         return switch (state) {
             case INSTALLABLE -> this.target.autoUpdate() ? "updater.state.missing-auto" : "updater.state.missing";
             case MANUAL -> "updater.state.missing-manual";
-            case UP_TO_DATE -> "updater.state.missing-none";
+            case UP_TO_DATE, NEEDS_MINECRAFT -> "updater.state.missing-none";
             default -> state.key;
         };
     }
@@ -204,6 +208,9 @@ public record UpdateStatus(
         signatureProblem()
                 .ifPresent(problem ->
                         notes.add(MessageLine.of("updater.row.signature", MessageLine.of(problem.messageKey()))));
+        needsMinecraft()
+                .ifPresent(beyond -> notes.add(
+                        MessageLine.of("updater.row.needs-minecraft", beyond.versionText(), beyond.minecraft())));
         notes.addAll(this.target.details(this.candidates));
         return notes;
     }
@@ -212,6 +219,21 @@ public record UpdateStatus(
     MessageLine incompatible() {
         return MessageLine.of(
                 "updater.status.incompatible", this.target.name(), available(), this.installed.compatibleMajor());
+    }
+
+    /** What the server is too old for; also there when another new version fits. */
+    Optional<UpdateCandidates.Beyond> needsMinecraft() {
+        return Optional.ofNullable(this.candidates.beyond());
+    }
+
+    /** The same in words: name, version and the Minecraft it needs. */
+    Optional<MessageLine> tooOldServer() {
+        return needsMinecraft()
+                .map(beyond -> MessageLine.of(
+                        "updater.status.needs-minecraft",
+                        this.target.name(),
+                        beyond.versionText(),
+                        beyond.minecraft()));
     }
 
     /** True if the compact output must not count it as up to date although there is nothing to do. */

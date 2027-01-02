@@ -28,7 +28,9 @@ env:
   ARTIFACTS: |                              # one glob per line, ! excludes
     build/libs/CyberEnte-Core-paper.jar
   SUBMODULES: 'false'                       # false, true or recursive
-  NOTES_HEADER: |                           # markdown above the changelog
+  NOTES_HEADER: |                           # markdown above the changelog; Core only installs it on servers with this Minecraft
+    **Minecraft:** 26.2-26.3
+
     ## Installation
     `CyberEnte-Core-paper.jar` in den `plugins/`-Ordner des Paper-/Folia-Servers legen und neu starten (Java 25). CyberEnte lädt Core sonst selbst.
     Ersetzt CyberEnte-Extended, die alte Jar kann danach weg.

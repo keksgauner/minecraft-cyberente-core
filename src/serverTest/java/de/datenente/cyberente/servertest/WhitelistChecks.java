@@ -88,6 +88,7 @@ final class WhitelistChecks {
         this.test.check("whitelist: the UUID counts, not the name", this::comparesIds);
         this.test.check("whitelist: another server does not bring removed players back", this::keepsRemoved);
         this.test.check("whitelist: a server can have its own", this::hasItsOwn);
+        this.test.check("whitelist: each server has its own switch", this::switchesAlone);
         this.test.check("whitelist: another program writes the tables", this::readsOthers);
         this.test.check("whitelist: off again", () -> {
             command("off");
@@ -163,6 +164,29 @@ final class WhitelistChecks {
             CoreServerTest.eventually(() -> isListed("solo", STRANGER), "not on the own list");
         });
         CoreServerTest.isTrue(!isAllowed(STRANGER), "got on the list of all servers");
+    }
+
+    private void switchesAlone() throws Exception {
+        CoreServerTest.isTrue(!isAllowed(STRANGER), "the list is off");
+        withServer(true, "open", command -> {
+            command.execute(Bukkit.getConsoleSender(), "whitelist", new String[] {"off"});
+            CoreServerTest.eventually(() -> isSwitched("open", false), "not switched off");
+        });
+        CoreServerTest.isTrue(!isAllowed(STRANGER), "off on this server too");
+        // As from before each server had its own switch: what was set for all still counts for a server without one
+        sql("INSERT INTO whitelist_lists (name, enabled, changed, changedByName) VALUES ('*', TRUE,"
+                + " UTC_TIMESTAMP(3), 'CONSOLE') ON DUPLICATE KEY UPDATE enabled = TRUE");
+        sql("DELETE FROM whitelist_switches");
+        CoreServerTest.isTrue(!isAllowed(STRANGER), "the former state is forgotten");
+        sql("UPDATE whitelist_lists SET enabled = FALSE WHERE name = '*'");
+        CoreServerTest.isTrue(isAllowed(STRANGER), "the former switch does not count");
+        command("on");
+        CoreServerTest.eventually(() -> !isAllowed(STRANGER), "not switched on");
+    }
+
+    private boolean isSwitched(String server, boolean on) throws Exception {
+        return count("SELECT COUNT(*) FROM whitelist_switches WHERE server = '" + server + "' AND enabled = " + on)
+                == 1;
     }
 
     /** The statements of {@code docs/whitelist.md}. */

@@ -152,7 +152,7 @@
         { "type": "section", "text": "Die wichtigsten Befehle" },
         "<yellow>/whitelist</yellow>: wer darf auf den Server. Ein Klick auf einen Namen entfernt ihn.",
         "<yellow>/whitelist add \\<spieler></yellow> und <yellow>/whitelist remove \\<spieler></yellow>: auch für Spieler, die noch nie hier waren",
-        "<yellow>/whitelist on</yellow> und <yellow>/whitelist off</yellow>: an und aus",
+        "<yellow>/whitelist on</yellow> und <yellow>/whitelist off</yellow>: auf diesem Server an und aus",
         { "type": "section", "text": "Gut zu wissen" },
         "Sie gilt für alle verbundenen Server, außer einer hat seine eigene.",
         "Namen von Bedrock beginnen mit einem Punkt.",

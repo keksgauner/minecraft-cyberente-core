@@ -111,7 +111,7 @@ class SignedUpdateTest {
                 "CyberEnte",
                 Installed.plugin("5.3.4", Version.of(5, 3, 4)),
                 new GitHubSource(
-                        this.http, REPOSITORY, List.of(JAR), null, PreReleases.NONE, new ReleaseSignatures(keys)),
+                        this.http, REPOSITORY, List.of(JAR), null, PreReleases.NONE, new ReleaseSignatures(keys), null),
                 true,
                 null,
                 this.running,

@@ -358,7 +358,12 @@ public final class Updater {
     /** Every target that is not up to date, for the console. */
     void log(List<UpdateStatus> results) {
         for (UpdateStatus status : results) {
-            if (status.state() == UpdateStatus.State.UP_TO_DATE) continue;
+            status.needsMinecraft()
+                    .ifPresent(beyond -> this.logger.warning("Updater: "
+                            + status.target().name() + " " + beyond.versionText() + " needs Minecraft "
+                            + beyond.minecraft() + ", this server is too old for it"));
+            if (status.state() == UpdateStatus.State.UP_TO_DATE || status.state() == UpdateStatus.State.NEEDS_MINECRAFT)
+                continue;
             this.logger.info("Updater: " + status.target().name() + " "
                     + status.installed().text() + " -> " + status.available() + " ("
                     + status.target().source().describe() + "): " + status.state());

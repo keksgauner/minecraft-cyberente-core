@@ -128,6 +128,22 @@ class UpdateReportTest {
     }
 
     @Test
+    void aServerTooOldForANewVersionIsTold() {
+        UpdateStatus old = status(UpdateCandidates.NONE.withBeyond(new UpdateCandidates.Beyond("9.0.0", "26.4")));
+        assertEquals(UpdateStatus.State.NEEDS_MINECRAFT, old.state());
+        MessageLine line = MessageLine.of("updater.status.needs-minecraft", "Test", "9.0.0", "26.4");
+        assertEquals(
+                List.of(MessageLine.of("updater.status.all-current", 1, PLAN, UpdateReport.listLink()), line),
+                UpdateReport.status(List.of(old), PLAN));
+        assertEquals(
+                MessageLine.of("updater.row.needs-minecraft", "9.0.0", "26.4"),
+                UpdateReport.page(List.of(old), 1, PLAN).getLast());
+        assertEquals(List.of(line), UpdateReport.notInstalled(old, true));
+        assertEquals(List.of(line), UpdateReport.afterAutomaticRun(List.of(old), List.of(), List.of(), PLAN));
+        assertTrue(UpdateReport.onJoin(List.of(old), List.of(), PLAN).isEmpty());
+    }
+
+    @Test
     void aNewerPackThatDoesNotFitCoreIsNamed() {
         UpdateStatus pack = packOfAnOlderMajor();
         MessageLine line = MessageLine.of("updater.status.incompatible", "Test", "5.9.0", 6);

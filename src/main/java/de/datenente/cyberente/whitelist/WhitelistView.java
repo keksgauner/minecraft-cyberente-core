@@ -55,10 +55,10 @@ final class WhitelistView {
         return lines;
     }
 
-    /** On or off, for which servers, and how many players. */
+    /** On or off here, whose list it is, and how many players. */
     Component state(boolean enabled, int players) {
         return this.messages.text(
-                "whitelist.list.state",
+                "whitelist.list.state-here",
                 this.messages.text(enabled ? "common.on" : "common.off"),
                 this.messages.text(this.shared ? "whitelist.list.shared" : "whitelist.list.own"),
                 players);

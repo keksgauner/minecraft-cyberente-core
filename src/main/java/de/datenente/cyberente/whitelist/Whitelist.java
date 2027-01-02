@@ -165,6 +165,7 @@ final class Whitelist {
                 renamed -> false);
     }
 
+    /** For this server only. */
     CompletableFuture<Boolean> setEnabled(boolean enabled, Editor by) {
         return this.state.change(
                 "switch the list",

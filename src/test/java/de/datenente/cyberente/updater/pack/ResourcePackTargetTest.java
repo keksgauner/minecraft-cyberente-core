@@ -149,7 +149,8 @@ class ResourcePackTargetTest {
                 installer,
                 this.store,
                 this.folder,
-                coreMajor);
+                coreMajor,
+                "26.3");
     }
 
     static String hex(String algorithm, byte[] content) {
@@ -353,7 +354,8 @@ class ResourcePackTargetTest {
                 new FileInstaller(LOGGER, this.http, this.folder.resolve("backup")),
                 this.store,
                 this.folder,
-                3);
+                3,
+                "26.3");
         List<String> files = new ArrayList<>(List.of(ResourcePackTarget.JAVA_ZIP));
         files.addAll(ResourcePackTarget.BACKUP_FILES);
         StringBuilder sums = new StringBuilder();
