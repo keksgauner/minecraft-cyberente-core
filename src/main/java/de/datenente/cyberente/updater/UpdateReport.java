@@ -94,12 +94,20 @@ final class UpdateReport {
         for (UpdateStatus status : statuses) {
             if (status.state() == UpdateStatus.State.INCOMPATIBLE) lines.add(status.incompatible());
         }
+        lines.addAll(tooOldServer(statuses));
         List<String> failed = statuses.stream()
                 .filter(UpdateStatus::checkFailed)
                 .map(status -> status.target().name())
                 .toList();
         if (!failed.isEmpty()) lines.add(MessageLine.of("updater.status.check-failed", String.join(", ", failed)));
         return lines;
+    }
+
+    /** Newer versions that need a newer Minecraft, one line each. */
+    private static List<MessageLine> tooOldServer(List<UpdateStatus> statuses) {
+        return statuses.stream()
+                .flatMap(status -> status.tooOldServer().stream())
+                .toList();
     }
 
     /**
@@ -236,6 +244,7 @@ final class UpdateReport {
             case INSTALLABLE -> List.of();
             case CHECK_FAILED -> List.of(MessageLine.of("updater.install.check-failed", name));
             case INCOMPATIBLE -> List.of(status.incompatible());
+            case NEEDS_MINECRAFT -> tooOldServer(List.of(status));
             case READY -> List.of(MessageLine.of("updater.install.already", name, available));
             case NO_CHECKSUM -> List.of(MessageLine.of("updater.install.no-checksum", name, available));
             case NO_SIGNATURE ->
@@ -311,6 +320,7 @@ final class UpdateReport {
         List<MessageLine> lines = new ArrayList<>(pending(statuses, plan));
         List<MessageLine> installed = autoInstalled(installations);
         lines.addAll(installed);
+        lines.addAll(tooOldServer(statuses));
         if (!installed.isEmpty()) lines.addAll(restartNotices(waitingForRestart));
         return lines;
     }

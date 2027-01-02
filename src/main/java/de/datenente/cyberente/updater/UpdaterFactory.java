@@ -132,7 +132,8 @@ final class UpdaterFactory {
                             installer,
                             this.state,
                             this.dataDirectory,
-                            version.major()))
+                            version.major(),
+                            this.plugin.getServer().getMinecraftVersion()))
                     .ifPresent(targets::add);
         }
         return new Updater(

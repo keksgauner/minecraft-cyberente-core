@@ -69,7 +69,8 @@ record UpdateSources(UpdateHttp http, String gameVersion, Credentials credential
                         List.of(required(entry.asset())),
                         credential(Credentials.Service.GITHUB, entry, null),
                         entry.preReleases(),
-                        this.signatures);
+                        this.signatures,
+                        this.gameVersion);
             case URL -> {
                 PluginEntry.Link direct = required(entry.link());
                 yield new UrlSource(

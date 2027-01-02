@@ -35,11 +35,24 @@ import org.jspecify.annotations.Nullable;
  * @param major the newest version with a higher major version; only reported, installed by hand
  * @param newest the newest version at all, for the overview (also when the installed version is not readable or the
  *     version has a lower major version than the compatible one; then {@link UpdateStatus} says so)
+ * @param beyond a version newer than all of these that needs a newer Minecraft; only reported
  */
 public record UpdateCandidates(
         @Nullable Candidate compatible,
         @Nullable Candidate major,
-        @Nullable Candidate newest) {
+        @Nullable Candidate newest,
+        @Nullable Beyond beyond) {
+
+    /**
+     * A version the server is too old for.
+     *
+     * @param minecraft what it needs at least, e.g. {@code 26.4}
+     */
+    public record Beyond(String versionText, String minecraft) {}
+
+    public UpdateCandidates(@Nullable Candidate compatible, @Nullable Candidate major, @Nullable Candidate newest) {
+        this(compatible, major, newest, null);
+    }
 
     public static final UpdateCandidates NONE = new UpdateCandidates(null, null, null);
 
@@ -89,7 +102,11 @@ public record UpdateCandidates(
     /** The candidates with {@code verified} in place of the version with the same text (checksums added). */
     public UpdateCandidates replace(Candidate verified) {
         return new UpdateCandidates(
-                same(this.compatible, verified), same(this.major, verified), same(this.newest, verified));
+                same(this.compatible, verified), same(this.major, verified), same(this.newest, verified), this.beyond);
+    }
+
+    public UpdateCandidates withBeyond(@Nullable Beyond tooNew) {
+        return new UpdateCandidates(this.compatible, this.major, this.newest, tooNew);
     }
 
     static @Nullable Candidate same(@Nullable Candidate candidate, Candidate verified) {

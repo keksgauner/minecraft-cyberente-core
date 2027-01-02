@@ -38,7 +38,7 @@ import org.jspecify.annotations.Nullable;
  * Releases of a GitHub repository (REST API, no token). Drafts are skipped, pre-releases and tags with a suffix too
  * unless the entry has {@code preReleases}; the order is the version in the tag. Checksums: SHA-256 from {@code SHA256SUMS.txt} (only fetched for the
  * compatible version; without it a plugin is not installable) and the SHA-1 the release workflows write into the
- * description (enough for the Java resource pack). Our own releases also have a signature ({@link ReleaseSignatures}).
+ * description (enough for the Java resource pack), which may also say for which Minecraft it is ({@link MinecraftVersions}). Our own releases also have a signature ({@link ReleaseSignatures}).
  */
 public final class GitHubSource implements UpdateSource {
 
@@ -72,18 +72,22 @@ public final class GitHubSource implements UpdateSource {
 
     private final ReleaseSignatures signatures;
 
+    /** Minecraft version of the server; {@code null} = all releases fit. */
+    private final @Nullable String gameVersion;
+
     public GitHubSource(UpdateHttp http, String repository, List<String> assetGlobs) {
         this(http, repository, assetGlobs, null);
     }
 
     public GitHubSource(UpdateHttp http, String repository, List<String> assetGlobs, @Nullable Credential credential) {
-        this(http, repository, assetGlobs, credential, PreReleases.NONE, new ReleaseSignatures(List.of()));
+        this(http, repository, assetGlobs, credential, PreReleases.NONE, new ReleaseSignatures(List.of()), null);
     }
 
     /**
      * @param credential with it, the release files are downloaded over the API (works for private repositories)
      * @param preReleases the kinds of pre-releases offered as well
      * @param signatures checks the releases of our own repositories
+     * @param gameVersion only releases for this Minecraft are offered, see {@link MinecraftVersions}; null for all
      */
     public GitHubSource(
             UpdateHttp http,
@@ -91,7 +95,8 @@ public final class GitHubSource implements UpdateSource {
             List<String> assetGlobs,
             @Nullable Credential credential,
             PreReleases preReleases,
-            ReleaseSignatures signatures) {
+            ReleaseSignatures signatures,
+            @Nullable String gameVersion) {
         if (!REPOSITORY.matcher(repository).matches()) {
             throw new IllegalArgumentException("Not a GitHub repository: " + repository);
         }
@@ -101,6 +106,7 @@ public final class GitHubSource implements UpdateSource {
         this.credential = credential;
         this.preReleases = preReleases;
         this.signatures = signatures;
+        this.gameVersion = gameVersion;
     }
 
     public URI releasesUri() {
@@ -126,12 +132,14 @@ public final class GitHubSource implements UpdateSource {
             // Gson throws unchecked exceptions for unexpected answers (e.g. an error object)
             throw new IOException("Unexpected release list from " + releasesUri(), ex);
         }
-        List<Release> offered = releases.stream()
+        List<Release> all = releases.stream()
                 .filter(release -> release.isOffered(this.preReleases))
                 .toList();
+        List<Release> offered = all.stream().filter(this::fits).toList();
         List<Candidate> available = new ArrayList<>();
         for (Release release : offered) candidate(release).ifPresent(available::add);
         UpdateCandidates selected = choice.apply(UpdateCandidates.select(installed, available));
+        selected = selected.withBeyond(beyond(installed, selected, all));
         Candidate compatible = selected.compatible();
         if (compatible == null) return selected;
         Optional<Release> release = offered.stream()
@@ -140,6 +148,40 @@ public final class GitHubSource implements UpdateSource {
                 .findFirst();
         if (release.isEmpty()) return selected;
         return selected.replace(verified(release.get(), compatible));
+    }
+
+    private boolean fits(Release release) {
+        return this.gameVersion == null
+                || MinecraftVersions.of(release.body())
+                        .map(versions -> versions.fits(this.gameVersion))
+                        .orElse(true);
+    }
+
+    /** The newest release that only needs a newer Minecraft, if it is newer than what is installed and on offer. */
+    private UpdateCandidates.@Nullable Beyond beyond(
+            Installed installed, UpdateCandidates selected, List<Release> all) {
+        if (this.gameVersion == null) return null;
+        Version known = selected.newest() == null ? null : selected.newest().version();
+        Version current = installed.version();
+        Release newest = null;
+        for (Release release : all) {
+            Version version = release.version().orElse(null);
+            if (version == null || needed(release).isEmpty()) continue;
+            if (known != null && !version.isNewerThan(known)) continue;
+            if (current != null && !version.isNewerThan(current)) continue;
+            known = version;
+            newest = release;
+        }
+        if (newest == null) return null;
+        return new UpdateCandidates.Beyond(
+                versionText(newest.tag()), needed(newest).orElseThrow());
+    }
+
+    private Optional<String> needed(Release release) {
+        String server = this.gameVersion;
+        return server == null
+                ? Optional.empty()
+                : MinecraftVersions.of(release.body()).flatMap(versions -> versions.neededBy(server));
     }
 
     @Override
